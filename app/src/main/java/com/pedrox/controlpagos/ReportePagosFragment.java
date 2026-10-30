@@ -82,6 +82,7 @@ public class ReportePagosFragment extends Fragment {
         builder.build().getAsString(new StringResponseListener() {
             @Override
             public void onSuccess(@NonNull Headers headers, @NonNull String body) {
+                if (!isAdded() || getContext() == null) return;
                 try {
                     Type tipo = new TypeToken<RespuestaReportePagos>() {}.getType();
                     RespuestaReportePagos respuesta = new Gson().fromJson(body, tipo);
@@ -127,7 +128,7 @@ public class ReportePagosFragment extends Fragment {
                         tvNombre.setText(tpc.getNombre());
                         tvNombre.setTextSize(12f);
                         tvNombre.setTextColor(
-                                ContextCompat.getColor(requireContext(),
+                                ContextCompat.getColor(getContext(),
                                         android.R.color.tab_indicator_text));
 
                         TextView tvMonto = new TextView(getContext());
@@ -138,7 +139,7 @@ public class ReportePagosFragment extends Fragment {
                         tvMonto.setTextSize(12f);
                         tvMonto.setTypeface(null, android.graphics.Typeface.BOLD);
                         tvMonto.setTextColor(
-                                ContextCompat.getColor(requireContext(), R.color.colorSuccess));
+                                ContextCompat.getColor(getContext(), R.color.colorSuccess));
 
                         fila.addView(tvNombre);
                         fila.addView(tvMonto);
@@ -156,6 +157,7 @@ public class ReportePagosFragment extends Fragment {
 
             @Override
             public void onError(@NonNull HttpException e) {
+                if (!isAdded() || getContext() == null) return;
                 Toast.makeText(getContext(),
                         "Error cargando pagos: " + e.getMessage(),
                         Toast.LENGTH_SHORT).show();

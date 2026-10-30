@@ -31,7 +31,7 @@ import okhttp3.Headers;
 public class LoginFragment extends Fragment {
 
     private TextInputEditText etUsername, etPassword;
-    private static final String AUTH_URL = "https://lime-chamois-834233.hostingersite.com/rest/auth";
+    private static final String AUTH_URL = "https://cuotas.org/rest/auth";
     MaterialButton btnLogin;
 
     public LoginFragment() {

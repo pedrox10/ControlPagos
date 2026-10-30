@@ -91,6 +91,7 @@ public class SectoresFragment extends Fragment implements SectorAdapter.OnSector
             }
             @Override
             public void onError(@NonNull HttpException e) {
+                if (!isAdded() || getContext() == null) return;  // ← AGREGAR
                 Toast.makeText(getContext(), "Error: " + e.getMessage(), Toast.LENGTH_SHORT).show();
             }
         });
@@ -107,6 +108,7 @@ public class SectoresFragment extends Fragment implements SectorAdapter.OnSector
                 .getAsString(new StringResponseListener() {
                     @Override
                     public void onSuccess(@NonNull Headers headers, @NonNull String body) {
+                        if (!isAdded() || getContext() == null) return;
                         try {
                             Type tipo = new TypeToken<RespuestaLista<Sector>>() {}.getType();
                             RespuestaLista<Sector> respuesta = new Gson().fromJson(body, tipo);
@@ -126,6 +128,7 @@ public class SectoresFragment extends Fragment implements SectorAdapter.OnSector
                     }
                     @Override
                     public void onError(@NonNull HttpException e) {
+                        if (!isAdded() || getContext() == null) return;  // ← AGREGAR
                         Toast.makeText(getContext(), "Error: " + e.getMessage(), Toast.LENGTH_SHORT).show();
                     }
                 });
@@ -156,6 +159,7 @@ public class SectoresFragment extends Fragment implements SectorAdapter.OnSector
                             .getAsString(new StringResponseListener() {
                                 @Override
                                 public void onSuccess(@NonNull Headers headers, @NonNull String body) {
+                                    if (!isAdded() || getContext() == null) return;  // ← AGREGAR
                                     try {
                                         Type tipo = new TypeToken<RespuestaLista<Sector>>() {}.getType();
                                         RespuestaLista<Sector> respuesta = new Gson().fromJson(body, tipo);
@@ -170,6 +174,7 @@ public class SectoresFragment extends Fragment implements SectorAdapter.OnSector
                                 }
                                 @Override
                                 public void onError(@NonNull HttpException e) {
+                                    if (!isAdded() || getContext() == null) return;  // ← AGREGAR
                                     Toast.makeText(getContext(), "Error: " + e.getMessage(), Toast.LENGTH_SHORT).show();
                                 }
                             });
@@ -194,6 +199,7 @@ public class SectoresFragment extends Fragment implements SectorAdapter.OnSector
                             .getAsString(new StringResponseListener() {
                                 @Override
                                 public void onSuccess(@NonNull Headers headers, @NonNull String body) {
+                                    if (!isAdded() || getContext() == null) return;  // ← AGREGAR
                                     try {
                                         Type tipo = new TypeToken<RespuestaLista<Sector>>() {}.getType();
                                         RespuestaLista<Sector> respuesta = new Gson().fromJson(body, tipo);
@@ -212,6 +218,7 @@ public class SectoresFragment extends Fragment implements SectorAdapter.OnSector
                                 }
                                 @Override
                                 public void onError(@NonNull HttpException e) {
+                                    if (!isAdded() || getContext() == null) return;  // ← AGREGAR
                                     Toast.makeText(getContext(), "Error: " + e.getMessage(), Toast.LENGTH_SHORT).show();
                                 }
                             });

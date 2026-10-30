@@ -1,6 +1,7 @@
 package com.pedrox.controlpagos;
 
 import android.app.AlertDialog;
+import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
 import android.text.Editable;
@@ -113,12 +114,16 @@ public class ClientesFragment extends Fragment implements ClienteAdapter.OnClien
         registrarListeners();
         getParentFragmentManager().setFragmentResultListener(
                 "sectorResult",
-                getViewLifecycleOwner(),
+                getViewLifecycleOwner(),   // ← ya limita a cuando el Fragment está vivo
                 (key, bundle) -> {
                     if (bundle.getBoolean("sectoresModificados", false)) {
                         Log.d(TAG, "sectorResult recibido → recargando sectores");
-                        viewModel.invalidarYRecargarSectores(requireContext());
-                        viewModel.cargarClientes(requireContext());
+                        // getViewLifecycleOwner() garantiza que el Fragment está adjunto,
+                        // pero por seguridad igual usamos getContext() con null-check
+                        Context ctx = getContext();
+                        if (ctx == null) return;
+                        viewModel.invalidarYRecargarSectores(ctx);
+                        viewModel.cargarClientes(ctx);
                     }
                 }
         );
@@ -343,9 +348,10 @@ public class ClientesFragment extends Fragment implements ClienteAdapter.OnClien
                                         @Override
                                         public void onSuccess(@NonNull Headers headers,
                                                               @NonNull ClienteRespuesta respuesta) {
+                                            if (!isAdded() || getActivity() == null) return;
                                             if (!respuesta.isError()) {
                                                 viewModel.agregarCliente(respuesta.getData());
-                                                requireActivity().runOnUiThread(() ->
+                                                getActivity().runOnUiThread(() ->
                                                         Toast.makeText(getContext(), "Cliente agregado",
                                                                 Toast.LENGTH_SHORT).show()
                                                 );
@@ -353,7 +359,8 @@ public class ClientesFragment extends Fragment implements ClienteAdapter.OnClien
                                         }
                                         @Override
                                         public void onError(@NonNull HttpException e) {
-                                            requireActivity().runOnUiThread(() ->
+                                            if (!isAdded() || getActivity() == null) return;
+                                            getActivity().runOnUiThread(() ->
                                                     Toast.makeText(getContext(), e.getMessage(),
                                                             Toast.LENGTH_SHORT).show()
                                             );

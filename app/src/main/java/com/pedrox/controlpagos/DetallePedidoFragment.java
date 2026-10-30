@@ -97,16 +97,17 @@ public class DetallePedidoFragment extends Fragment {
     // Centraliza la creación de requests POST para no repetir el interceptor
     private BodyRequestBuilder post(String url) {
         BodyRequestBuilder rb = EasyHttp.post(getContext(), url);
-        rb.getOkHttpClientBuilder().addInterceptor(HttpClient.interceptor(getContext()));
+        HttpClient.applyPost(rb.getOkHttpClientBuilder(), getContext());
         return rb;
     }
 
     // ── Helper para GET con interceptor ──────────────────────────────────────
     private RequestBuilder get(String url) {
         RequestBuilder rb = EasyHttp.get(getContext(), url);
-        rb.getOkHttpClientBuilder().addInterceptor(HttpClient.interceptor(getContext()));
+        HttpClient.applyGet(rb.getOkHttpClientBuilder(), getContext());
         return rb;
     }
+
 
     public static DetallePedidoFragment newInstance(Pedido pedido) {
         DetallePedidoFragment fragment = new DetallePedidoFragment();
@@ -293,6 +294,7 @@ public class DetallePedidoFragment extends Fragment {
                                 .getJsonAsObject(ProductoPedidoRespuesta.class, new JsonResponseListener<ProductoPedidoRespuesta>() {
                                     @Override
                                     public void onSuccess(@NonNull Headers headers, @NonNull ProductoPedidoRespuesta resp) {
+                                        if (!isAdded() || getContext() == null) return;
                                         if (!resp.isError()) {
                                             ProductoPedido ppResp = resp.getData();
                                             ppResp.setPedido(pedido);
@@ -307,6 +309,7 @@ public class DetallePedidoFragment extends Fragment {
                                     }
                                     @Override
                                     public void onError(@NonNull HttpException e) {
+                                        if (!isAdded() || getContext() == null) return;
                                         Toast.makeText(getContext(), "Error: " + e.getMessage(), Toast.LENGTH_SHORT).show();
                                     }
                                 });
@@ -374,6 +377,7 @@ public class DetallePedidoFragment extends Fragment {
                             .getJsonAsObject(PedidoRespuesta.class, new JsonResponseListener<PedidoRespuesta>() {
                                 @Override
                                 public void onSuccess(@NonNull Headers headers, @NonNull PedidoRespuesta respuesta) {
+                                    if (!isAdded() || getContext() == null) return;
                                     if (!respuesta.isError()) {
                                         Pedido res = respuesta.getData();
                                         pedido.setFecha(res.getFecha());
@@ -387,6 +391,7 @@ public class DetallePedidoFragment extends Fragment {
                                 }
                                 @Override
                                 public void onError(@NonNull HttpException e) {
+                                    if (!isAdded() || getContext() == null) return;
                                     Toast.makeText(getContext(), e.getMessage(), Toast.LENGTH_SHORT).show();
                                 }
                             });
@@ -410,6 +415,7 @@ public class DetallePedidoFragment extends Fragment {
                             .getJsonAsObject(PedidoRespuesta.class, new JsonResponseListener<PedidoRespuesta>() {
                                 @Override
                                 public void onSuccess(@NonNull Headers headers, @NonNull PedidoRespuesta respuesta) {
+                                    if (!isAdded() || getContext() == null) return;
                                     if (!respuesta.isError()) {
                                         Toast.makeText(getContext(), respuesta.getMensaje(), Toast.LENGTH_SHORT).show();
                                         Navigation.findNavController(requireView()).popBackStack();
@@ -419,6 +425,7 @@ public class DetallePedidoFragment extends Fragment {
                                 }
                                 @Override
                                 public void onError(@NonNull HttpException e) {
+                                    if (!isAdded() || getContext() == null) return;
                                     Toast.makeText(getContext(), "Error: " + e.getMessage(), Toast.LENGTH_SHORT).show();
                                 }
                             });
@@ -494,6 +501,7 @@ public class DetallePedidoFragment extends Fragment {
                     .getJsonAsObject(ProductoPedidoRespuesta.class, new JsonResponseListener<ProductoPedidoRespuesta>() {
                         @Override
                         public void onSuccess(@NonNull Headers headers, @NonNull ProductoPedidoRespuesta resp) {
+                            if (!isAdded() || getContext() == null) return;
                             if (!resp.isError()) {
                                 Toast.makeText(getContext(), "Producto agregado", Toast.LENGTH_SHORT).show();
                                 ProductoPedido pp = resp.getData();
@@ -508,6 +516,7 @@ public class DetallePedidoFragment extends Fragment {
                         }
                         @Override
                         public void onError(@NonNull HttpException e) {
+                            if (!isAdded() || getContext() == null) return;
                             Toast.makeText(getContext(), "Error: " + e.getMessage(), Toast.LENGTH_SHORT).show();
                         }
                     });
@@ -579,6 +588,7 @@ public class DetallePedidoFragment extends Fragment {
                     .getJsonAsObject(ProductoPedidoRespuesta.class, new JsonResponseListener<ProductoPedidoRespuesta>() {
                         @Override
                         public void onSuccess(@NonNull Headers headers, @NonNull ProductoPedidoRespuesta resp) {
+                            if (!isAdded() || getContext() == null) return;
                             if (!resp.isError()) {
                                 Toast.makeText(getContext(), "Producto actualizado", Toast.LENGTH_SHORT).show();
                                 ProductoPedido ppResp = resp.getData();
@@ -594,6 +604,7 @@ public class DetallePedidoFragment extends Fragment {
                         }
                         @Override
                         public void onError(@NonNull HttpException e) {
+                            if (!isAdded() || getContext() == null) return;
                             Toast.makeText(getContext(), "Error: " + e.getMessage(), Toast.LENGTH_SHORT).show();
                         }
                     });
@@ -640,11 +651,13 @@ public class DetallePedidoFragment extends Fragment {
                     cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH)
             ).show();
         });
-
+        final boolean[] guardando = {false};
         AlertDialog.Builder builder = new AlertDialog.Builder(requireContext());
         builder.setView(view)
                 .setTitle(pagoExistente == null ? "Agregar pago" : "Editar pago")
                 .setPositiveButton("Guardar", (dialog, which) -> {
+                    if (guardando[0]) return;  // ← segundo tap ignorado
+                    guardando[0] = true;
                     String fecha    = tvFechaPago.getText().toString().trim();
                     String montoStr = etMontoPago.getText().toString().trim();
                     if (fecha.isEmpty() || montoStr.isEmpty() || montoStr.equals(".")) {
@@ -672,6 +685,7 @@ public class DetallePedidoFragment extends Fragment {
                             .getJsonAsObject(PagoRespuesta.class, new JsonResponseListener<PagoRespuesta>() {
                                 @Override
                                 public void onSuccess(@NonNull Headers headers, @NonNull PagoRespuesta resp) {
+                                    if (!isAdded() || getContext() == null) return;
                                     if (!resp.isError()) {
                                         Pago res = resp.getData();
                                         res.setUsuario(usuario);
@@ -693,6 +707,7 @@ public class DetallePedidoFragment extends Fragment {
                                 }
                                 @Override
                                 public void onError(@NonNull HttpException e) {
+                                    if (!isAdded() || getContext() == null) return;
                                     Toast.makeText(getContext(), "Error guardando pago", Toast.LENGTH_SHORT).show();
                                 }
                             });
@@ -720,6 +735,7 @@ public class DetallePedidoFragment extends Fragment {
                             .getJsonAsObject(PagoRespuesta.class, new JsonResponseListener<PagoRespuesta>() {
                                 @Override
                                 public void onSuccess(@NonNull Headers headers, @NonNull PagoRespuesta resp) {
+                                    if (!isAdded() || getContext() == null) return;
                                     if (!resp.isError()) {
                                         Pago res = resp.getData();
                                         res.setUsuario(usuario);
@@ -733,6 +749,7 @@ public class DetallePedidoFragment extends Fragment {
                                 }
                                 @Override
                                 public void onError(@NonNull HttpException e) {
+                                    if (!isAdded() || getContext() == null) return;
                                     Toast.makeText(getContext(), "Error eliminando pago", Toast.LENGTH_SHORT).show();
                                 }
                             });

@@ -1,7 +1,7 @@
 package com.pedrox.controlpagos;
 
 public class Constants {
-    public static final String API_BASE_URL = "https://greenyellow-bear-716232.hostingersite.com/rest/";
+    public static final String API_BASE_URL = "https://cuotas.org/rest/";
 
     // Nombre de la BD asignada a este cliente — fijo por APK
     // Cambiar este valor al compilar para cada cliente:

@@ -73,6 +73,7 @@ public class ProductosFragment extends Fragment {
         builder.build().getAsString(new StringResponseListener() {
             @Override
             public void onSuccess(@NonNull Headers headers, @NonNull String body) {
+                if (!isAdded() || getContext() == null) return;
                 try {
                     Type tipo = new TypeToken<RespuestaLista<Producto>>() {}.getType();
                     RespuestaLista<Producto> respuesta = new Gson().fromJson(body, tipo);
@@ -85,6 +86,7 @@ public class ProductosFragment extends Fragment {
             }
             @Override
             public void onError(@NonNull HttpException e) {
+                if (!isAdded() || getContext() == null) return;
                 Log.e(TAG, "Error HTTP: " + e.getMessage());
             }
         });
@@ -118,6 +120,7 @@ public class ProductosFragment extends Fragment {
                             .getJsonAsObject(ProductoRespuesta.class, new JsonResponseListener<ProductoRespuesta>() {
                                 @Override
                                 public void onSuccess(@NonNull Headers headers, @NonNull ProductoRespuesta respuesta) {
+                                    if (!isAdded() || getContext() == null) return;
                                     if (!respuesta.isError()) {
                                         productoAdapter.addProducto(respuesta.getData());
                                         Toast.makeText(getContext(), respuesta.getMensaje(), Toast.LENGTH_SHORT).show();
@@ -125,6 +128,7 @@ public class ProductosFragment extends Fragment {
                                 }
                                 @Override
                                 public void onError(@NonNull HttpException e) {
+                                    if (!isAdded() || getContext() == null) return;
                                     Toast.makeText(getContext(), e.getMessage(), Toast.LENGTH_SHORT).show();
                                 }
                             });

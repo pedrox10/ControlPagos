@@ -88,6 +88,7 @@ public class ReporteProductosFragment extends Fragment {
         rb.build().getAsString(new StringResponseListener() {
             @Override
             public void onSuccess(@NonNull Headers headers, @NonNull String body) {
+                if (!isAdded() || getActivity() == null) return;
                 try {
                     Type tipo = new TypeToken<RespuestaProductosVendidos>() {}.getType();
                     RespuestaProductosVendidos respuesta =
@@ -116,7 +117,7 @@ public class ReporteProductosFragment extends Fragment {
                     int    totalUnidades = respuesta.getTotalUnidades();
                     double totalMonto    = respuesta.getTotalMonto();
 
-                    requireActivity().runOnUiThread(() -> {
+                    getActivity().runOnUiThread(() -> {
                         tvRangoFechas.setText(fechaIni + " — " + fechaFin);
                         tvTotalMonto.setText(
                                 "Bs " + String.format("%.1f", totalMonto));
@@ -134,8 +135,9 @@ public class ReporteProductosFragment extends Fragment {
 
             @Override
             public void onError(@NonNull HttpException e) {
+                if (!isAdded() || getActivity() == null) return;
                 Log.e(TAG, "Error HTTP: " + e.getMessage());
-                requireActivity().runOnUiThread(() ->
+                getActivity().runOnUiThread(() ->
                         Toast.makeText(ctx,
                                 "Error cargando reporte: " + e.getMessage(),
                                 Toast.LENGTH_SHORT).show()

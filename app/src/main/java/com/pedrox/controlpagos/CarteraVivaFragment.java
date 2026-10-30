@@ -70,6 +70,7 @@ public class CarteraVivaFragment extends Fragment {
         builder.build().getAsString(new StringResponseListener() {
             @Override
             public void onSuccess(@NonNull Headers headers, @NonNull String body) {
+                if (!isAdded() || getActivity() == null) return;
                 try {
                     Type tipo = new TypeToken<RespuestaCarteraViva>() {}.getType();
                     RespuestaCarteraViva respuesta = new Gson().fromJson(body, tipo);
@@ -90,7 +91,7 @@ public class CarteraVivaFragment extends Fragment {
                         final double  _totalGeneral    = respuesta.getTotalGeneral();
 
                         // ✅ UI siempre desde hilo principal
-                        requireActivity().runOnUiThread(() -> {
+                        getActivity().runOnUiThread(() -> {
                             if (!isAdded()) return; // Fragment ya no está activo
 
                             tvTotalCartera.setText("Bs " + String.format("%.1f", _totalGeneral));
@@ -110,9 +111,10 @@ public class CarteraVivaFragment extends Fragment {
 
             @Override
             public void onError(@NonNull HttpException e) {
+                if (!isAdded() || getActivity() == null) return;
                 Log.e(TAG, "Error HTTP cartera: " + e.getMessage());
                 if (!isAdded()) return;
-                requireActivity().runOnUiThread(() ->
+                getActivity().runOnUiThread(() ->
                         Toast.makeText(getContext(), "Error: " + e.getMessage(),
                                 Toast.LENGTH_SHORT).show()
                 );

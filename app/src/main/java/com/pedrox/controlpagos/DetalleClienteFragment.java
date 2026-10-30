@@ -205,6 +205,7 @@ public class DetalleClienteFragment extends Fragment implements PedidoAdapter.On
                 .getJsonAsObject(ClienteRespuesta.class, new JsonResponseListener<ClienteRespuesta>() {
                     @Override
                     public void onSuccess(@NonNull Headers headers, @NonNull ClienteRespuesta respuesta) {
+                        if (!isAdded() || getContext() == null) return;
                         if (!respuesta.isError()) {
                             cliente.setEsMoroso(esMoroso);
                             // Actualizar lista sin recargar del servidor
@@ -221,6 +222,7 @@ public class DetalleClienteFragment extends Fragment implements PedidoAdapter.On
                     }
                     @Override
                     public void onError(@NonNull HttpException e) {
+                        if (!isAdded() || getContext() == null) return;
                         // Revertir el switch si hubo error de red
                         switchMoroso.setOnCheckedChangeListener(null);
                         switchMoroso.setChecked(!esMoroso);
@@ -245,6 +247,7 @@ public class DetalleClienteFragment extends Fragment implements PedidoAdapter.On
         builder.build().getAsString(new StringResponseListener() {
             @Override
             public void onSuccess(@NonNull Headers headers, @NonNull String body) {
+                if (!isAdded() || getActivity() == null) return;
                 try {
                     Type tipo = new TypeToken<RespuestaLista<Pedido>>() {}.getType();
                     RespuestaLista<Pedido> respuesta = new Gson().fromJson(body, tipo);
@@ -252,7 +255,7 @@ public class DetalleClienteFragment extends Fragment implements PedidoAdapter.On
                         List<Pedido> pedidos = respuesta.getData();
                         Log.d(TAG, "cargarPedidos → OK en "
                                 + (System.currentTimeMillis() - tiempoInicio) + "ms");
-                        requireActivity().runOnUiThread(() -> {
+                        getActivity().runOnUiThread(() -> {
                             pedidoAdapter.updatePedidos(pedidos);
                             progressBar.setVisibility(View.GONE);
                             rvPedidos.setVisibility(View.VISIBLE);
@@ -260,7 +263,7 @@ public class DetalleClienteFragment extends Fragment implements PedidoAdapter.On
                     }
                 } catch (Exception e) {
                     Log.e(TAG, "Error parseando JSON", e);
-                    requireActivity().runOnUiThread(() -> {
+                    getActivity().runOnUiThread(() -> {
                         progressBar.setVisibility(View.GONE);
                         Toast.makeText(getContext(), "Error al leer pedidos",
                                 Toast.LENGTH_SHORT).show();
@@ -269,8 +272,9 @@ public class DetalleClienteFragment extends Fragment implements PedidoAdapter.On
             }
             @Override
             public void onError(@NonNull HttpException e) {
+                if (!isAdded() || getActivity() == null) return;
                 Log.e(TAG, "Error: " + e.getMessage());
-                requireActivity().runOnUiThread(() -> {
+                getActivity().runOnUiThread(() -> {
                     progressBar.setVisibility(View.GONE);
                     Toast.makeText(getContext(), "Error de red: " + e.getMessage(),
                             Toast.LENGTH_SHORT).show();
@@ -365,8 +369,9 @@ public class DetalleClienteFragment extends Fragment implements PedidoAdapter.On
                                         @Override
                                         public void onSuccess(@NonNull Headers headers,
                                                               @NonNull ClienteRespuesta respuesta) {
+                                            if (!isAdded() || getActivity() == null) return;
                                             if (!respuesta.isError()) {
-                                                requireActivity().runOnUiThread(() -> {
+                                                getActivity().runOnUiThread(() -> {
                                                     setCliente(respuesta.getData());
                                                     clientesViewModel.actualizarCliente(respuesta.getData());
                                                     tvNombreClienteDetalle.setText(
@@ -384,7 +389,7 @@ public class DetalleClienteFragment extends Fragment implements PedidoAdapter.On
                                                             Toast.LENGTH_SHORT).show();
                                                 });
                                             } else {
-                                                requireActivity().runOnUiThread(() ->
+                                                getActivity().runOnUiThread(() ->
                                                         Toast.makeText(ctx, respuesta.getMensaje(),
                                                                 Toast.LENGTH_SHORT).show()
                                                 );
@@ -392,7 +397,8 @@ public class DetalleClienteFragment extends Fragment implements PedidoAdapter.On
                                         }
                                         @Override
                                         public void onError(@NonNull HttpException e) {
-                                            requireActivity().runOnUiThread(() ->
+                                            if (!isAdded() || getActivity() == null) return;
+                                            getActivity().runOnUiThread(() ->
                                                     Toast.makeText(ctx, "Error: " + e.getMessage(),
                                                             Toast.LENGTH_SHORT).show()
                                             );
@@ -420,6 +426,7 @@ public class DetalleClienteFragment extends Fragment implements PedidoAdapter.On
                             .getJsonAsObject(ClienteRespuesta.class, new JsonResponseListener<ClienteRespuesta>() {
                                 @Override
                                 public void onSuccess(@NonNull Headers headers, @NonNull ClienteRespuesta respuesta) {
+                                    if (!isAdded() || getContext() == null) return;
                                     if (!respuesta.isError()) {
                                         clientesViewModel.eliminarCliente(cliente.getId());
                                         Toast.makeText(getContext(), "Cliente eliminado", Toast.LENGTH_SHORT).show();
@@ -430,6 +437,7 @@ public class DetalleClienteFragment extends Fragment implements PedidoAdapter.On
                                 }
                                 @Override
                                 public void onError(@NonNull HttpException e) {
+                                    if (!isAdded() || getContext() == null) return;
                                     Toast.makeText(getContext(), "Error: " + e.getMessage(), Toast.LENGTH_SHORT).show();
                                 }
                             });
@@ -470,6 +478,7 @@ public class DetalleClienteFragment extends Fragment implements PedidoAdapter.On
                             .getJsonAsObject(PedidoRespuesta.class, new JsonResponseListener<PedidoRespuesta>() {
                                 @Override
                                 public void onSuccess(@NonNull Headers headers, @NonNull PedidoRespuesta respuesta) {
+                                    if (!isAdded() || getContext() == null) return;
                                     if (!respuesta.isError()) {
                                         Pedido pedido = respuesta.getData();
                                         pedido.setCliente(cliente);
@@ -483,6 +492,7 @@ public class DetalleClienteFragment extends Fragment implements PedidoAdapter.On
                                 }
                                 @Override
                                 public void onError(@NonNull HttpException e) {
+                                    if (!isAdded() || getContext() == null) return;
                                     Toast.makeText(getContext(), e.getMessage(), Toast.LENGTH_SHORT).show();
                                 }
                             });
@@ -552,17 +562,18 @@ public class DetalleClienteFragment extends Fragment implements PedidoAdapter.On
                             @Override
                             public void onSuccess(@NonNull Headers headers,
                                                   @NonNull ClienteRespuesta respuesta) {
+                                if (!isAdded() || getActivity() == null) return;
                                 if (!respuesta.isError()) {
                                     // Quitar de la lista del ViewModel
                                     clientesViewModel.eliminarCliente(cliente.getId());
-                                    requireActivity().runOnUiThread(() -> {
+                                    getActivity().runOnUiThread(() -> {
                                         Toast.makeText(ctx,
                                                 cliente.getNombre() + " archivado",
                                                 Toast.LENGTH_SHORT).show();
                                         Navigation.findNavController(requireView()).popBackStack();
                                     });
                                 } else {
-                                    requireActivity().runOnUiThread(() ->
+                                    getActivity().runOnUiThread(() ->
                                             Toast.makeText(ctx,
                                                     respuesta.getMensaje(), Toast.LENGTH_SHORT).show()
                                     );
@@ -570,7 +581,8 @@ public class DetalleClienteFragment extends Fragment implements PedidoAdapter.On
                             }
                             @Override
                             public void onError(@NonNull HttpException e) {
-                                requireActivity().runOnUiThread(() ->
+                                if (!isAdded() || getActivity() == null) return;
+                                getActivity().runOnUiThread(() ->
                                         Toast.makeText(ctx, "Error de red", Toast.LENGTH_SHORT).show()
                                 );
                             }

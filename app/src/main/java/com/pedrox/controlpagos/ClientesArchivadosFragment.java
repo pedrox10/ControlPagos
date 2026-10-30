@@ -158,13 +158,14 @@ public class ClientesArchivadosFragment extends Fragment
         rb.build().getAsString(new StringResponseListener() {
             @Override
             public void onSuccess(@NonNull Headers headers, @NonNull String body) {
+                if (!isAdded() || getActivity() == null) return;
                 try {
                     Type tipo = new TypeToken<RespuestaLista<Cliente>>() {}.getType();
                     RespuestaLista<Cliente> resp = new Gson().fromJson(body, tipo);
                     if (!resp.isError()) {
                         listaCompleta.clear();
                         if (resp.getData() != null) listaCompleta.addAll(resp.getData());
-                        requireActivity().runOnUiThread(this::aplicarFiltrosUI);
+                        getActivity().runOnUiThread(this::aplicarFiltrosUI);
                     }
                 } catch (Exception e) {
                     Log.e(TAG, "Error parseando archivados", e);
@@ -177,8 +178,9 @@ public class ClientesArchivadosFragment extends Fragment
 
             @Override
             public void onError(@NonNull HttpException e) {
+                if (!isAdded() || getActivity() == null) return;
                 Log.e(TAG, "Error HTTP: " + e.getMessage());
-                requireActivity().runOnUiThread(() ->
+                getActivity().runOnUiThread(() ->
                         Toast.makeText(ctx,
                                 "Error cargando clientes archivados",
                                 Toast.LENGTH_SHORT).show()
@@ -254,6 +256,7 @@ public class ClientesArchivadosFragment extends Fragment
                 .build().getAsString(new StringResponseListener() {
                     @Override
                     public void onSuccess(@NonNull Headers headers, @NonNull String body) {
+                        if (!isAdded() || getActivity() == null) return;
                         try {
                             JSONObject resp = new JSONObject(body);
                             if (!resp.getBoolean("error")) {
@@ -262,14 +265,14 @@ public class ClientesArchivadosFragment extends Fragment
                                 // Agregar al ViewModel para que aparezca en ClientesFragment
                                 // sin necesidad de recargar toda la lista
                                 viewModel.agregarCliente(cliente);
-                                requireActivity().runOnUiThread(() -> {
+                                getActivity().runOnUiThread(() -> {
                                     aplicarFiltros();
                                     Toast.makeText(ctx,
                                             cliente.getNombre() + " restaurado correctamente",
                                             Toast.LENGTH_SHORT).show();
                                 });
                             } else {
-                                requireActivity().runOnUiThread(() ->
+                                getActivity().runOnUiThread(() ->
                                         Toast.makeText(ctx,
                                                 resp.optString("mensaje", "Error al restaurar"),
                                                 Toast.LENGTH_SHORT).show()
@@ -282,8 +285,9 @@ public class ClientesArchivadosFragment extends Fragment
 
                     @Override
                     public void onError(@NonNull HttpException e) {
+                        if (!isAdded() || getActivity() == null) return;
                         Log.e(TAG, "Error HTTP restaurar: " + e.getMessage());
-                        requireActivity().runOnUiThread(() ->
+                        getActivity().runOnUiThread(() ->
                                 Toast.makeText(ctx,
                                         "Error de red: " + e.getMessage(),
                                         Toast.LENGTH_SHORT).show()

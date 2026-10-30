@@ -128,6 +128,7 @@ public class UsuariosFragment extends Fragment {
                             .getJsonAsObject(UsuarioRespuesta.class, new JsonResponseListener<UsuarioRespuesta>() {
                                 @Override
                                 public void onSuccess(@NonNull Headers headers, @NonNull UsuarioRespuesta respuesta) {
+                                    if (!isAdded() || getContext() == null) return;
                                     if (!respuesta.isError()) {
                                         usuarioAdapter.addUsuario(respuesta.getData());
                                         Toast.makeText(getContext(), "Usuario agregado", Toast.LENGTH_SHORT).show();
@@ -135,6 +136,7 @@ public class UsuariosFragment extends Fragment {
                                 }
                                 @Override
                                 public void onError(@NonNull HttpException e) {
+                                    if (!isAdded() || getContext() == null) return;
                                     Toast.makeText(getContext(), e.getMessage(), Toast.LENGTH_SHORT).show();
                                 }
                             });
