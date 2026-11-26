@@ -782,10 +782,10 @@ public class DetallePedidoFragment extends Fragment {
                             if (!respuesta.isError()) {
                                 listaProductos.clear();
                                 listaProductos.addAll(respuesta.getData());
+                                System.out.println(listaProductos);
                                 nombresProductos.clear();
                                 for (Producto p : listaProductos) {
                                     nombresProductos.add(p.getNombre());
-                                    Log.d("INFO", "Producto cargado: " + p.getNombre());
                                 }
                                 if (productoAdapter != null) productoAdapter.notifyDataSetChanged();
                             } else {

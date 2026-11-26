@@ -1,76 +1,81 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools"
+<androidx.coordinatorlayout.widget.CoordinatorLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="match_parent"
+    android:background="@color/colorBackgroundPaper">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:orientation="vertical"
-        android:padding="12dp">
+        android:orientation="vertical">
 
+        <!-- Título -->
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:text="Catálogo y Productos"
             android:gravity="center"
-            android:text="ADMINISTRAR PRODUCTOS"
-            android:textColor="?attr/colorOnSurface"
             android:textSize="@dimen/text_size_large_title"
-            android:layout_marginBottom="8dp"
-            android:textStyle="bold" />
+            android:textStyle="bold"
+            android:textColor="?attr/colorOnSurface"
+            android:paddingTop="12dp"
+            android:paddingBottom="4dp"
+            android:background="?attr/colorSurface" />
 
+        <!-- Fila: TabLayout + botón configuración tienda -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@color/colorHeaderTabla"
             android:orientation="horizontal"
-            android:padding="8dp">
-            <TextView
-                android:layout_width="0dp"
-                android:layout_weight="2"
-                android:layout_height="wrap_content"
-                android:text="Nombre"
-                android:textStyle="bold"
-                android:textColor="@color/colorHeaderTablaTexto" />
-            <TextView
-                android:layout_width="0dp"
-                android:layout_weight="0.7"
-                android:layout_height="wrap_content"
-                android:text="Habilitado"
-                android:textStyle="bold"
-                android:textColor="@color/colorHeaderTablaTexto" />
-            <TextView
+            android:gravity="center_vertical"
+            android:background="?attr/colorSurface">
+
+            <com.google.android.material.tabs.TabLayout
+                android:id="@+id/tabLayoutProductos"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_weight="0.75"
-                android:text=""
-                android:textStyle="bold"
-                android:textColor="@color/colorHeaderTablaTexto" />
+                android:layout_weight="1"
+                app:tabSelectedTextColor="?attr/colorPrimary"
+                app:tabTextColor="@color/colorOnSurfaceVariant"
+                app:tabIndicatorColor="?attr/colorPrimary"
+                app:tabBackground="?attr/colorSurface"
+                app:tabPaddingStart="4dp"
+                app:tabPaddingEnd="4dp" />
+
+            <!-- Botón ⚙ configuración de tienda -->
+            <ImageButton
+                android:id="@+id/btnConfigTienda"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:layout_marginEnd="6dp"
+                android:src="@drawable/settings_24px"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Configurar tienda"
+                app:tint="@color/colorOnSurfaceVariant" />
+
         </LinearLayout>
 
-        <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/rvProductos"
+        <!-- Contenido de cada tab -->
+        <androidx.viewpager2.widget.ViewPager2
+            android:id="@+id/viewPagerProductos"
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:layout_weight="1"
-            android:paddingBottom="48dp"
-            android:clipToPadding="false" />
+            android:layout_weight="1" />
+
     </LinearLayout>
 
+    <!-- FAB agregar producto (solo visible en tab Productos) -->
     <com.google.android.material.floatingactionbutton.FloatingActionButton
         android:id="@+id/fabAddProducto"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_margin="@dimen/margin_small"
-        android:clickable="true"
-        android:focusable="true"
-        android:src="@android:drawable/ic_input_add"
+        android:layout_gravity="bottom|end"
+        android:layout_margin="16dp"
+        android:src="@drawable/add_24px"
         app:backgroundTint="?attr/colorPrimary"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
         app:tint="@color/white"
-        tools:ignore="ContentDescription" />
+        android:contentDescription="Agregar producto" />
 
-</androidx.constraintlayout.widget.ConstraintLayout>
+</androidx.coordinatorlayout.widget.CoordinatorLayout>
