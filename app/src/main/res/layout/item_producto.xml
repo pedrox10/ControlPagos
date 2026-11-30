@@ -58,15 +58,6 @@
             android:textStyle="bold"
             android:gravity="end" />
 
-        <!-- Indicador imagen (📷 si tiene, — si no) -->
-        <TextView
-            android:id="@+id/tvTieneImagen"
-            android:layout_width="0dp"
-            android:layout_weight="0.4"
-            android:layout_height="wrap_content"
-            android:textSize="13sp"
-            android:gravity="center" />
-
         <!-- Habilitado (✓ / —) -->
         <TextView
             android:id="@+id/tvActivo"
@@ -83,6 +74,15 @@
             android:layout_weight="0.5"
             android:layout_height="wrap_content"
             android:textSize="@dimen/text_size_body_regular"
+            android:gravity="center" />
+
+        <!-- Indicador imagen (📷 si tiene, — si no) -->
+        <TextView
+            android:id="@+id/tvTieneImagen"
+            android:layout_width="0dp"
+            android:layout_weight="0.4"
+            android:layout_height="wrap_content"
+            android:textSize="13sp"
             android:gravity="center" />
 
         <!-- Acciones -->

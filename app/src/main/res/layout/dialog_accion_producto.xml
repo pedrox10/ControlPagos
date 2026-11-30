@@ -65,13 +65,13 @@
 
             <LinearLayout
                 android:layout_width="match_parent"
-                android:layout_height="120dp"
+                android:layout_height="110dp"
                 android:orientation="horizontal">
 
                 <!-- Thumbnail -->
                 <FrameLayout
-                    android:layout_width="120dp"
-                    android:layout_height="120dp"
+                    android:layout_width="110dp"
+                    android:layout_height="110dp"
                     android:background="@color/colorSurfaceContainer">
 
                     <ImageView

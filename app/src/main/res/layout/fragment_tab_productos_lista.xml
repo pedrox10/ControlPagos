@@ -87,15 +87,6 @@
 
         <TextView
             android:layout_width="0dp"
-            android:layout_weight="0.4"
-            android:layout_height="wrap_content"
-            android:text="📷"
-            android:textSize="@dimen/text_size_small"
-            android:textColor="@color/colorHeaderTablaTexto"
-            android:gravity="center" />
-
-        <TextView
-            android:layout_width="0dp"
             android:layout_weight="0.5"
             android:layout_height="wrap_content"
             android:text="Hab."
@@ -110,6 +101,15 @@
             android:layout_height="wrap_content"
             android:text="Web"
             android:textStyle="bold"
+            android:textSize="@dimen/text_size_small"
+            android:textColor="@color/colorHeaderTablaTexto"
+            android:gravity="center" />
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_weight="0.4"
+            android:layout_height="wrap_content"
+            android:text=""
             android:textSize="@dimen/text_size_small"
             android:textColor="@color/colorHeaderTablaTexto"
             android:gravity="center" />

@@ -77,7 +77,7 @@ public class ProductosFragment extends Fragment
         TabCategoriasFragment.Host {
 
     private static final String TAG          = "ProductosFragment";
-    private static final int    MAX_IMG_PX   = 800;
+    private static final int    MAX_IMG_PX   = 400;
     private static final int    JPEG_QUALITY = 78;
 
     // ── Vistas principales ────────────────────────────────────────
@@ -93,6 +93,9 @@ public class ProductosFragment extends Fragment
     // Tab Categorías
     private CategoriaAdapter categoriaAdapter;
     private EditText         etNuevaCategoria;
+
+    // Lista maestra de categorías (cargada independientemente del tab)
+    private final List<Categoria> listaCategorias = new ArrayList<>();
 
     // Dialog imagen
     private ImageView ivFotoDialog;
@@ -148,7 +151,7 @@ public class ProductosFragment extends Fragment
 
     private void configurarTabs() {
         new TabLayoutMediator(tabLayout, viewPager, (tab, position) ->
-                tab.setText(position == 0 ? "📦 Productos" : "🏷 Categorías")
+                tab.setText(position == 0 ? "Productos" : "Categorías")
         ).attach();
     }
 
@@ -163,7 +166,7 @@ public class ProductosFragment extends Fragment
 
     @Override
     public List<Categoria> getListaCategorias() {
-        return categoriaAdapter != null ? categoriaAdapter.getLista() : new ArrayList<>();
+        return listaCategorias;
     }
 
     @Override
@@ -173,6 +176,8 @@ public class ProductosFragment extends Fragment
     public void onProductoAdapterCreado(ProductoAdapter adapter, EditText etBuscar) {
         this.productoAdapter = adapter;
         this.etBuscar        = etBuscar;
+        // Cargar categorías primero (necesarias para chips y dialog de producto)
+        cargarCategorias();
         cargarProductos();
     }
 
@@ -186,7 +191,10 @@ public class ProductosFragment extends Fragment
     public void onCategoriaAdapterCreado(CategoriaAdapter adapter, EditText etNuevaCategoria) {
         this.categoriaAdapter  = adapter;
         this.etNuevaCategoria  = etNuevaCategoria;
-        cargarCategorias();
+        // Si ya tenemos categorías cargadas, actualizar el adapter del tab inmediatamente
+        if (!listaCategorias.isEmpty() && categoriaAdapter != null) {
+            categoriaAdapter.update(listaCategorias);
+        }
     }
 
     @Override
@@ -269,6 +277,7 @@ public class ProductosFragment extends Fragment
                             @Override
                             public void onError(@NonNull HttpException e) {
                                 if (!isAdded()) return;
+                                Log.d("app", e.getMessage());
                                 Toast.makeText(getContext(), e.getMessage(), Toast.LENGTH_SHORT).show();
                             }
                         });
@@ -359,7 +368,14 @@ public class ProductosFragment extends Fragment
         SwitchMaterial swHab   = view.findViewById(R.id.swProductoHabilitado);
         SwitchMaterial swCat   = view.findViewById(R.id.swEnCatalogo);
 
-        List<Categoria> cats = categoriaAdapter != null ? categoriaAdapter.getLista() : new ArrayList<>();
+        // Primer item siempre "Sin categoría" (id=0)
+        List<Categoria> cats = new ArrayList<>();
+        Categoria sinCategoria = new Categoria();
+        sinCategoria.setId(0);
+        sinCategoria.setNombre("Sin categoría");
+        cats.add(sinCategoria);
+        cats.addAll(listaCategorias);
+
         ArrayAdapter<Categoria> spinnerAdapter = new ArrayAdapter<>(
                 requireContext(), android.R.layout.simple_spinner_item, cats);
         spinnerAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
@@ -371,9 +387,10 @@ public class ProductosFragment extends Fragment
             etPrecio.setText(productoEditar.getPrecio() > 0 ? String.valueOf(productoEditar.getPrecio()) : "");
             swHab.setChecked(productoEditar.getHabilitado() == 1);
             swCat.setChecked(productoEditar.getEnCatalogo() == 1);
+            // Seleccionar categoría actual; si es null queda en posición 0 ("Sin categoría")
             if (productoEditar.getCategoria() != null) {
                 int catId = productoEditar.getCategoria().getId();
-                for (int i = 0; i < cats.size(); i++) {
+                for (int i = 1; i < cats.size(); i++) {   // empieza en 1, saltando "Sin categoría"
                     if (cats.get(i).getId() == catId) {
                         spinner.setSelection(i);
                         break;
@@ -413,6 +430,7 @@ public class ProductosFragment extends Fragment
                     try { precio = Integer.parseInt(etPrecio.getText().toString().trim()); }
                     catch (NumberFormatException ignored) {}
 
+                    // id=0 → "Sin categoría" → el backend guarda null en la BD
                     int categoriaId = 0;
                     if (spinner.getSelectedItem() instanceof Categoria)
                         categoriaId = ((Categoria) spinner.getSelectedItem()).getId();
@@ -592,13 +610,20 @@ public class ProductosFragment extends Fragment
                 try {
                     Type tipo = new TypeToken<RespuestaLista<Categoria>>() {}.getType();
                     RespuestaLista<Categoria> resp = new Gson().fromJson(body, tipo);
-                    if (!resp.isError() && categoriaAdapter != null) {
-                        categoriaAdapter.update(resp.getData());
-                        // Actualizar chips de filtro en el tab de productos
+                    if (!resp.isError()) {
+                        // Guardar en lista maestra (disponible para dialog y chips sin depender del tab)
+                        listaCategorias.clear();
+                        listaCategorias.addAll(resp.getData());
+
+                        // Actualizar adapter del tab de Categorías si ya está montado
+                        if (categoriaAdapter != null)
+                            categoriaAdapter.update(listaCategorias);
+
+                        // Actualizar chips de filtro en el tab de Productos
                         Fragment tabProd = getChildFragmentManager().findFragmentByTag("f0");
                         if (tabProd instanceof TabProductosFragment && productoAdapter != null) {
                             ((TabProductosFragment) tabProd).actualizarChipsCategorias(
-                                    resp.getData(), productoAdapter, listaCompleta);
+                                    listaCategorias, productoAdapter, listaCompleta);
                         }
                     }
                 } catch (Exception e) {
