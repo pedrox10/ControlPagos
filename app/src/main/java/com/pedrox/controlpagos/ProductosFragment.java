@@ -12,6 +12,7 @@ import com.bumptech.glide.load.resource.bitmap.RoundedCorners;
 import com.bumptech.glide.request.RequestOptions;
 import android.os.Bundle;
 import android.text.Editable;
+import android.text.InputType;
 import android.text.TextWatcher;
 import android.util.Log;
 import android.view.LayoutInflater;
@@ -132,6 +133,7 @@ public class ProductosFragment extends Fragment
 
     // ── ViewPager2 + Tabs ─────────────────────────────────────────
     private void configurarViewPager() {
+        viewPager.setUserInputEnabled(false);   // sin cambio de tab al deslizar; solo con las pestañas
         viewPager.setAdapter(new androidx.viewpager2.adapter.FragmentStateAdapter(this) {
             @NonNull
             @Override
@@ -384,7 +386,13 @@ public class ProductosFragment extends Fragment
         boolean esEdicion = productoEditar != null;
         if (esEdicion) {
             etNombre.setText(productoEditar.getNombre());
-            etPrecio.setText(productoEditar.getPrecio() > 0 ? String.valueOf(productoEditar.getPrecio()) : "");
+            double precioActual = productoEditar.getPrecio();
+            // Sin ".0" cuando es entero (10.0 -> "10"); con decimales si los tiene (12.5 -> "12.5")
+            etPrecio.setText(precioActual > 0
+                    ? (precioActual == Math.floor(precioActual)
+                    ? String.valueOf((long) precioActual)
+                    : String.valueOf(precioActual))
+                    : "");
             swHab.setChecked(productoEditar.getHabilitado() == 1);
             swCat.setChecked(productoEditar.getEnCatalogo() == 1);
             // Seleccionar categoría actual; si es null queda en posición 0 ("Sin categoría")
@@ -411,6 +419,18 @@ public class ProductosFragment extends Fragment
             }
         }
 
+        // Precio con decimales (no depende del inputType del XML)
+        etPrecio.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+
+        // "Mostrar en catálogo" depende de "Habilitado para pedidos":
+        // si no está habilitado, el switch de catálogo se apaga y queda bloqueado.
+        if (!swHab.isChecked()) swCat.setChecked(false);
+        swCat.setEnabled(swHab.isChecked());
+        swHab.setOnCheckedChangeListener((btn, habilitado) -> {
+            if (!habilitado) swCat.setChecked(false);
+            swCat.setEnabled(habilitado);
+        });
+
         view.findViewById(R.id.btnSeleccionarFoto).setOnClickListener(v -> {
             Intent intent = new Intent(Intent.ACTION_PICK);
             intent.setType("image/*");
@@ -426,8 +446,8 @@ public class ProductosFragment extends Fragment
                         Toast.makeText(getContext(), "El nombre no puede estar vacío", Toast.LENGTH_SHORT).show();
                         return;
                     }
-                    int precio = 0;
-                    try { precio = Integer.parseInt(etPrecio.getText().toString().trim()); }
+                    double precio = 0;
+                    try { precio = Double.parseDouble(etPrecio.getText().toString().trim().replace(',', '.')); }
                     catch (NumberFormatException ignored) {}
 
                     // id=0 → "Sin categoría" → el backend guarda null en la BD
@@ -435,10 +455,10 @@ public class ProductosFragment extends Fragment
                     if (spinner.getSelectedItem() instanceof Categoria)
                         categoriaId = ((Categoria) spinner.getSelectedItem()).getId();
 
-                    final int     precioFinal = precio;
+                    final double  precioFinal = precio;
                     final int     catIdFinal  = categoriaId;
                     final boolean habFinal    = swHab.isChecked();
-                    final boolean catWebFinal = swCat.isChecked();
+                    final boolean catWebFinal = habFinal && swCat.isChecked();   // catálogo solo si está habilitado
 
                     if (imagenBitmap != null) {
                         subirImagenYGuardar(nombre, precioFinal, catIdFinal,
@@ -475,7 +495,7 @@ public class ProductosFragment extends Fragment
         }
     }
 
-    private void subirImagenYGuardar(String nombre, int precio, int catId,
+    private void subirImagenYGuardar(String nombre, double precio, int catId,
                                      boolean habilitado, boolean enCatalogo,
                                      @Nullable Producto productoEditar, int position,
                                      Bitmap bitmap) {
@@ -550,7 +570,7 @@ public class ProductosFragment extends Fragment
         }).start();
     }
 
-    private void guardarProducto(String nombre, int precio, int categoriaId,
+    private void guardarProducto(String nombre, double precio, int categoriaId,
                                  boolean habilitado, boolean enCatalogo,
                                  int id, @Nullable String fotoUrl, int position) {
         JSONObject obj = new JSONObject();

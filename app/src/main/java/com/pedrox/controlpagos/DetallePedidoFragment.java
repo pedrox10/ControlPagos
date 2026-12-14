@@ -745,6 +745,8 @@ public class DetallePedidoFragment extends Fragment {
                                         actualizarVistaPedido();
                                         notificarPagoModificado();
                                         Toast.makeText(getContext(), "Pago eliminado", Toast.LENGTH_SHORT).show();
+                                    } else {
+                                        Toast.makeText(getContext(), resp.getMensaje(), Toast.LENGTH_SHORT).show();
                                     }
                                 }
                                 @Override

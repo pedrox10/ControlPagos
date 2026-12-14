@@ -104,7 +104,7 @@ public class ProductoAdapter extends RecyclerView.Adapter<ProductoAdapter.ViewHo
 
         // Precio
         if (p.getPrecio() > 0) {
-            h.tvPrecio.setText(String.format("%.0f Bs.", p.getPrecio()));
+            h.tvPrecio.setText(String.format("%.1f Bs.", p.getPrecio()));
         } else {
             h.tvPrecio.setText("—");
         }
@@ -124,15 +124,17 @@ public class ProductoAdapter extends RecyclerView.Adapter<ProductoAdapter.ViewHo
         h.tvTieneImagen.setTextColor(h.tvTieneImagen.getContext().getColor(
                 tieneImagen ? R.color.colorInfo : android.R.color.darker_gray));
 
-        // Habilitado
-        h.tvActivo.setText(p.getHabilitado() == 1 ? "✓" : "—");
+        // Habilitado — punto verde / gris
+        h.tvActivo.setText("●");
+        h.tvActivo.setTextSize(18);
         h.tvActivo.setTextColor(h.tvActivo.getContext().getColor(
                 p.getHabilitado() == 1 ? R.color.colorSuccess : android.R.color.darker_gray));
 
-        // En catálogo
-        h.tvEnCatalogo.setText(p.getEnCatalogo() == 1 ? "✓" : "—");
+        // En catálogo — punto azul / gris
+        h.tvEnCatalogo.setText("●");
+        h.tvEnCatalogo.setTextSize(18);
         h.tvEnCatalogo.setTextColor(h.tvEnCatalogo.getContext().getColor(
-                p.getEnCatalogo() == 1 ? R.color.colorSuccess : android.R.color.darker_gray));
+                p.getEnCatalogo() == 1 ? R.color.colorInfo : android.R.color.darker_gray));
 
         h.btnEditar.setOnClickListener(v -> {
             if (listener != null) listener.onEditar(p, h.getAdapterPosition());
