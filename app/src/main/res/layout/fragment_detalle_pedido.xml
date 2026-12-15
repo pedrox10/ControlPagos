@@ -361,16 +361,21 @@
                             <!-- Badge con cantidad de notas -->
                             <TextView
                                 android:id="@+id/tvNotasBadge"
-                                android:layout_width="18dp"
+                                android:layout_width="wrap_content"
                                 android:layout_height="18dp"
+                                android:minWidth="18dp"
                                 android:layout_gravity="top|end"
+                                android:layout_marginTop="2dp"
+                                android:layout_marginEnd="2dp"
+                                android:paddingHorizontal="4dp"
+                                android:elevation="8dp"
                                 android:background="@drawable/badge_background"
                                 android:gravity="center"
+                                android:text="0"
                                 android:textColor="#FFFFFF"
                                 android:textSize="10sp"
                                 android:textStyle="bold"
-                                android:visibility="gone"
-                                android:text="0" />
+                                android:visibility="gone" />
                         </FrameLayout>
 
                         <!-- Botón "Agregar nota" -->

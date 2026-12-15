@@ -21,9 +21,15 @@ import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TableLayout;
+import android.widget.ScrollView;
 import android.widget.TableRow;
 import android.widget.TextView;
 import android.widget.Toast;
+import android.content.Context;
+import android.graphics.Typeface;
+import android.text.TextUtils;
+import android.view.WindowManager;
+import android.view.inputmethod.InputMethodManager;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -33,6 +39,8 @@ import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.google.android.material.bottomsheet.BottomSheetBehavior;
+import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.datepicker.MaterialDatePicker;
 import com.google.gson.Gson;
@@ -45,11 +53,14 @@ import com.jimmyworks.easyhttp.listener.JsonResponseListener;
 import com.jimmyworks.easyhttp.listener.StringResponseListener;
 import com.pedrox.controlpagos.adapters.PagoAdapter;
 import com.pedrox.controlpagos.adapters.ProductoPedidoAdapter;
+import com.pedrox.controlpagos.models.Nota;
 import com.pedrox.controlpagos.models.Pago;
 import com.pedrox.controlpagos.models.Pedido;
 import com.pedrox.controlpagos.models.Producto;
 import com.pedrox.controlpagos.models.ProductoPedido;
 import com.pedrox.controlpagos.models.Usuario;
+import com.pedrox.controlpagos.responses.NotaRespuesta;
+import com.pedrox.controlpagos.responses.NotasListaRespuesta;
 import com.pedrox.controlpagos.responses.PagoRespuesta;
 import com.pedrox.controlpagos.responses.PedidoRespuesta;
 import com.pedrox.controlpagos.responses.ProductoPedidoRespuesta;
@@ -92,6 +103,12 @@ public class DetallePedidoFragment extends Fragment {
     InputFilter[] filtro;
     MaterialButton btnReporteResumido, btnReporteDetallado;
     private ClientesViewModel clientesViewModel;
+
+    // ── Notas del pedido ──────────────────────────────────────────────────────
+    private MaterialButton btnVerNotas, btnAgregarNota;
+    private TextView       tvNotasBadge;
+    private final List<Nota> listaNotas = new ArrayList<>();
+    private boolean notasCargadas = false;
 
     // ── Helper para POST con interceptor ─────────────────────────────────────
     // Centraliza la creación de requests POST para no repetir el interceptor
@@ -217,6 +234,8 @@ public class DetallePedidoFragment extends Fragment {
             btnEliminarPedido.setVisibility(View.GONE);
             btnAddProductoPedido.setVisibility(View.GONE);
         }
+
+        initNotasUI(view);
         return view;
     }
 
@@ -326,6 +345,323 @@ public class DetallePedidoFragment extends Fragment {
         actionsLayout.addView(btnDelete);
         row.addView(actionsLayout);
         tableLayout.addView(row);
+    }
+
+    // ══════════════════════════════════════════════════════════════════════════
+    //  NOTAS DEL PEDIDO
+    // ══════════════════════════════════════════════════════════════════════════
+
+    private void initNotasUI(View view) {
+        btnVerNotas    = view.findViewById(R.id.btnVerNotas);
+        btnAgregarNota = view.findViewById(R.id.btnAgregarNota);
+        tvNotasBadge   = view.findViewById(R.id.tvNotasBadge);
+
+        btnVerNotas.setOnClickListener(v -> mostrarModalVerNotas());
+        btnAgregarNota.setOnClickListener(v -> mostrarModalAgregarNota());
+
+        cargarNotas(null);
+    }
+
+    /** GET /pedido/{id}/notas. Al terminar (con o sin error) ejecuta alTerminar si no es null. */
+    private void cargarNotas(@Nullable Runnable alTerminar) {
+        get(Constants.API_BASE_URL + "pedido/" + pedido.getId() + "/notas")
+                .build()
+                .getJsonAsObject(NotasListaRespuesta.class, new JsonResponseListener<NotasListaRespuesta>() {
+                    @Override
+                    public void onSuccess(@NonNull Headers headers, @NonNull NotasListaRespuesta resp) {
+                        if (!isAdded() || getContext() == null) return;
+                        if (!resp.isError() && resp.getData() != null) {
+                            listaNotas.clear();
+                            listaNotas.addAll(resp.getData());
+                            notasCargadas = true;
+                            actualizarBadgeNotas();
+                        } else if (alTerminar != null) {
+                            Toast.makeText(getContext(), "No se pudieron cargar las notas", Toast.LENGTH_SHORT).show();
+                        }
+                        if (alTerminar != null) alTerminar.run();
+                    }
+                    @Override
+                    public void onError(@NonNull HttpException e) {
+                        if (!isAdded() || getContext() == null) return;
+                        if (alTerminar != null) {
+                            Toast.makeText(getContext(), "No se pudieron cargar las notas", Toast.LENGTH_SHORT).show();
+                            alTerminar.run();
+                        }
+                    }
+                });
+    }
+
+    private void actualizarBadgeNotas() {
+        if (tvNotasBadge == null) return;
+        int n = listaNotas.size();
+        if (n > 0) {
+            tvNotasBadge.setText(n > 99 ? "99+" : String.valueOf(n));
+            tvNotasBadge.setVisibility(View.VISIBLE);
+        } else {
+            tvNotasBadge.setVisibility(View.GONE);
+        }
+    }
+
+    private android.graphics.drawable.GradientDrawable fondoRedondeado(int color, int strokeColor) {
+        android.graphics.drawable.GradientDrawable gd = new android.graphics.drawable.GradientDrawable();
+        gd.setColor(color);
+        gd.setCornerRadius(dpToPx(10));
+        if (strokeColor != 0) gd.setStroke(dpToPx(1), strokeColor);
+        return gd;
+    }
+
+    /** Modal 1: lista de notas (solo lectura, con scroll vertical). */
+    private void mostrarModalVerNotas() {
+        BottomSheetDialog dialog = new BottomSheetDialog(requireContext());
+
+        LinearLayout root = new LinearLayout(requireContext());
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(dpToPx(20), dpToPx(20), dpToPx(20), dpToPx(24));
+
+        TextView titulo = new TextView(requireContext());
+        titulo.setText("Notas del pedido (" + listaNotas.size() + ")");
+        titulo.setTextSize(18);
+        titulo.setTypeface(null, Typeface.BOLD);
+        titulo.setPadding(0, 0, 0, dpToPx(12));
+        root.addView(titulo);
+
+        if (listaNotas.isEmpty()) {
+            TextView vacio = new TextView(requireContext());
+            vacio.setText("Este pedido aún no tiene notas.");
+            vacio.setTextColor(0xFF8A8A8A);
+            vacio.setGravity(Gravity.CENTER);
+            vacio.setPadding(0, dpToPx(28), 0, dpToPx(28));
+            root.addView(vacio);
+        } else {
+            ScrollView scroll = new ScrollView(requireContext());
+            int alturaMax = (int) (getResources().getDisplayMetrics().heightPixels * 0.55f);
+            scroll.setLayoutParams(new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, alturaMax));
+
+            LinearLayout lista = new LinearLayout(requireContext());
+            lista.setOrientation(LinearLayout.VERTICAL);
+
+            for (Nota nota : listaNotas) {
+                LinearLayout card = new LinearLayout(requireContext());
+                card.setOrientation(LinearLayout.VERTICAL);
+                card.setBackground(fondoRedondeado(0xFFF3F0EA, 0));
+                card.setPadding(dpToPx(14), dpToPx(10), dpToPx(14), dpToPx(10));
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                lp.setMargins(0, 0, 0, dpToPx(10));
+                card.setLayoutParams(lp);
+
+                LinearLayout fila = new LinearLayout(requireContext());
+                fila.setOrientation(LinearLayout.HORIZONTAL);
+
+                TextView tvFecha = new TextView(requireContext());
+                tvFecha.setText(nota.getFecha());
+                tvFecha.setTextSize(13);
+                tvFecha.setTypeface(null, Typeface.BOLD);
+                tvFecha.setTextColor(0xFF1B6B5A);
+                tvFecha.setLayoutParams(new LinearLayout.LayoutParams(
+                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+                TextView tvUsuario = new TextView(requireContext());
+                tvUsuario.setText(nota.getUsuarioNombre());
+                tvUsuario.setTextSize(12);
+                tvUsuario.setTextColor(0xFF7A7A7A);
+
+                fila.addView(tvFecha);
+                fila.addView(tvUsuario);
+                card.addView(fila);
+
+                TextView tvTexto = new TextView(requireContext());
+                tvTexto.setText(nota.getTexto());
+                tvTexto.setTextSize(15);
+                tvTexto.setTextColor(0xFF2B2B2B);
+                tvTexto.setPadding(0, dpToPx(6), 0, 0);
+                card.addView(tvTexto);
+
+                // Solo el Admin puede eliminar notas
+                if ("Admin".equals(rolUsuario)) {
+                    TextView btnEliminar = new TextView(requireContext());
+                    btnEliminar.setText("Eliminar");
+                    btnEliminar.setTextSize(13);
+                    btnEliminar.setTextColor(0xFFB8625C);
+                    btnEliminar.setTypeface(null, Typeface.BOLD);
+                    btnEliminar.setGravity(Gravity.END);
+                    btnEliminar.setPadding(0, dpToPx(8), 0, 0);
+                    btnEliminar.setOnClickListener(v -> {
+                        dialog.dismiss();
+                        confirmarEliminarNota(nota);
+                    });
+                    card.addView(btnEliminar);
+                }
+                lista.addView(card);
+            }
+            scroll.addView(lista);
+            root.addView(scroll);
+        }
+
+        dialog.setContentView(root);
+        dialog.setOnShowListener(d -> {
+            View sheet = dialog.findViewById(com.google.android.material.R.id.design_bottom_sheet);
+            if (sheet != null) BottomSheetBehavior.from(sheet).setState(BottomSheetBehavior.STATE_EXPANDED);
+        });
+        dialog.show();
+    }
+
+    /** Modal 2: crear una nota nueva. */
+    private void mostrarModalAgregarNota() {
+        BottomSheetDialog dialog = new BottomSheetDialog(requireContext());
+
+        LinearLayout root = new LinearLayout(requireContext());
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(dpToPx(20), dpToPx(20), dpToPx(20), dpToPx(24));
+
+        TextView titulo = new TextView(requireContext());
+        titulo.setText("Nueva nota");
+        titulo.setTextSize(18);
+        titulo.setTypeface(null, Typeface.BOLD);
+        root.addView(titulo);
+
+        TextView ayuda = new TextView(requireContext());
+        ayuda.setText("Se guarda con la fecha de hoy y tu nombre. No se puede editar después.");
+        ayuda.setTextSize(12);
+        ayuda.setTextColor(0xFF7A7A7A);
+        ayuda.setPadding(0, dpToPx(2), 0, dpToPx(12));
+        root.addView(ayuda);
+
+        EditText etTexto = new EditText(requireContext());
+        etTexto.setHint("Ej: se agregó un producto al pedido");
+        etTexto.setMinLines(4);
+        etTexto.setMaxLines(8);
+        etTexto.setGravity(Gravity.TOP | Gravity.START);
+        etTexto.setInputType(android.text.InputType.TYPE_CLASS_TEXT
+                | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE
+                | android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        etTexto.setFilters(new InputFilter[]{ new InputFilter.LengthFilter(500) });
+        etTexto.setBackground(fondoRedondeado(0xFFFFFFFF, 0xFFBDBDBD));
+        etTexto.setPadding(dpToPx(12), dpToPx(10), dpToPx(12), dpToPx(10));
+        root.addView(etTexto, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        LinearLayout botones = new LinearLayout(requireContext());
+        botones.setOrientation(LinearLayout.HORIZONTAL);
+        botones.setGravity(Gravity.END);
+        botones.setPadding(0, dpToPx(16), 0, 0);
+
+        MaterialButton btnCancelar = new MaterialButton(requireContext(), null,
+                com.google.android.material.R.attr.materialButtonOutlinedStyle);
+        btnCancelar.setText("Cancelar");
+        btnCancelar.setOnClickListener(v -> dialog.dismiss());
+
+        MaterialButton btnGuardar = new MaterialButton(requireContext());
+        btnGuardar.setText("Guardar nota");
+        btnGuardar.setOnClickListener(v -> {
+            String texto = etTexto.getText().toString().trim();
+            if (TextUtils.isEmpty(texto)) {
+                etTexto.setError("Escribe la nota antes de guardar");
+                return;
+            }
+            enviarNota(texto, dialog, btnGuardar);
+        });
+
+        botones.addView(btnCancelar);
+        botones.addView(btnGuardar);
+        root.addView(botones);
+
+        dialog.setContentView(root);
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+        }
+        dialog.setOnShowListener(d -> {
+            View sheet = dialog.findViewById(com.google.android.material.R.id.design_bottom_sheet);
+            if (sheet != null) BottomSheetBehavior.from(sheet).setState(BottomSheetBehavior.STATE_EXPANDED);
+            etTexto.requestFocus();
+            InputMethodManager imm = (InputMethodManager)
+                    requireContext().getSystemService(Context.INPUT_METHOD_SERVICE);
+            if (imm != null) imm.showSoftInput(etTexto, InputMethodManager.SHOW_IMPLICIT);
+        });
+        dialog.show();
+    }
+
+    /** POST /nota/add. El modal se cierra solo si se guardó bien. */
+    private void enviarNota(String texto, BottomSheetDialog dialog, MaterialButton btnGuardar) {
+        btnGuardar.setEnabled(false);   // evita doble toque
+
+        JSONObject obj = new JSONObject();
+        try {
+            obj.put("pedido_id",  pedido.getId());
+            obj.put("usuario_id", usuario.getId());
+            obj.put("texto",      texto);
+        } catch (JSONException e) { e.printStackTrace(); }
+
+        post(Constants.API_BASE_URL + "nota/add")
+                .stringBody("application/json; charset=utf-8", obj.toString())
+                .build()
+                .getJsonAsObject(NotaRespuesta.class, new JsonResponseListener<NotaRespuesta>() {
+                    @Override
+                    public void onSuccess(@NonNull Headers headers, @NonNull NotaRespuesta resp) {
+                        if (!isAdded() || getContext() == null) return;
+                        if (!resp.isError() && resp.getData() != null) {
+                            listaNotas.add(resp.getData());
+                            notasCargadas = true;
+                            actualizarBadgeNotas();
+                            dialog.dismiss();
+                            Toast.makeText(getContext(), "Nota guardada", Toast.LENGTH_SHORT).show();
+                        } else {
+                            btnGuardar.setEnabled(true);
+                            Toast.makeText(getContext(), resp.getMensaje(), Toast.LENGTH_SHORT).show();
+                        }
+                    }
+                    @Override
+                    public void onError(@NonNull HttpException e) {
+                        btnGuardar.setEnabled(true);
+                        if (!isAdded() || getContext() == null) return;
+                        Toast.makeText(getContext(), "Error guardando nota", Toast.LENGTH_SHORT).show();
+                    }
+                });
+    }
+
+    /** POST /nota/delete (solo Admin; el servidor también lo verifica). */
+    private void confirmarEliminarNota(Nota nota) {
+        new AlertDialog.Builder(requireContext())
+                .setTitle("Eliminar nota")
+                .setMessage("¿Eliminar esta nota?\n\n" + nota.getTexto())
+                .setPositiveButton("Eliminar", (d, w) -> {
+                    JSONObject obj = new JSONObject();
+                    try {
+                        obj.put("id", nota.getId());
+                        obj.put("usuario_id", usuario.getId());
+                    } catch (JSONException e) { e.printStackTrace(); }
+
+                    post(Constants.API_BASE_URL + "nota/delete")
+                            .stringBody("application/json; charset=utf-8", obj.toString())
+                            .build()
+                            .getJsonAsObject(NotaRespuesta.class, new JsonResponseListener<NotaRespuesta>() {
+                                @Override
+                                public void onSuccess(@NonNull Headers headers, @NonNull NotaRespuesta resp) {
+                                    if (!isAdded() || getContext() == null) return;
+                                    if (!resp.isError()) {
+                                        for (int i = 0; i < listaNotas.size(); i++) {
+                                            if (listaNotas.get(i).getId() == nota.getId()) {
+                                                listaNotas.remove(i);
+                                                break;
+                                            }
+                                        }
+                                        actualizarBadgeNotas();
+                                        Toast.makeText(getContext(), "Nota eliminada", Toast.LENGTH_SHORT).show();
+                                        if (!listaNotas.isEmpty()) mostrarModalVerNotas();
+                                    } else {
+                                        Toast.makeText(getContext(), resp.getMensaje(), Toast.LENGTH_SHORT).show();
+                                    }
+                                }
+                                @Override
+                                public void onError(@NonNull HttpException e) {
+                                    if (!isAdded() || getContext() == null) return;
+                                    Toast.makeText(getContext(), "Error eliminando nota", Toast.LENGTH_SHORT).show();
+                                }
+                            });
+                })
+                .setNegativeButton("Cancelar", null)
+                .show();
     }
 
     private int dpToPx(int dp) {
@@ -850,7 +1186,13 @@ public class DetallePedidoFragment extends Fragment {
         abrirWhatsApp(telefono, sb.toString());
     }
 
+    /** Si las notas aún no se cargaron, las pide primero para que el reporte siempre las incluya. */
     private void enviarReporteDetallado() {
+        if (notasCargadas) armarReporteDetallado();
+        else cargarNotas(this::armarReporteDetallado);
+    }
+
+    private void armarReporteDetallado() {
         String telefono = pedido.getCliente().getTelefono();
         if (telefono == null || telefono.trim().isEmpty() || telefono.equals("0")) {
             Toast.makeText(getContext(), "Teléfono no válido", Toast.LENGTH_SHORT).show();
@@ -875,6 +1217,12 @@ public class DetallePedidoFragment extends Fragment {
             sb.append("#").append(i++).append(" — ")
                     .append(pago.getMonto()).append(" Bs — ")
                     .append(pago.getFecha()).append("\n");
+        }
+        if (!listaNotas.isEmpty()) {
+            sb.append("\n*Notas del pedido:*\n");
+            for (Nota n : listaNotas) {
+                sb.append("• ").append(n.getFecha()).append(" — ").append(n.getTexto()).append("\n");
+            }
         }
         abrirWhatsApp(telefono, sb.toString());
     }
